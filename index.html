@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#120a20">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>小瑪莉</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="stage">
+  <div class="cabinet" id="cabinet">
+
+    <!-- 頂部：音效、LED 跑馬燈、說明 -->
+    <div class="top">
+      <button class="mini-btn" id="muteBtn" title="音效開關" aria-label="音效開關">♪</button>
+      <div class="marquee" id="marquee"><span id="mqText"></span></div>
+      <button class="mini-btn" id="helpBtn" title="玩法說明" aria-label="玩法說明">?</button>
+    </div>
+
+    <!-- 玻璃面板 -->
+    <div class="glass">
+      <div class="displays">
+        <div class="disp">
+          <div class="disp-label">BONUS WIN</div>
+          <div class="seg" id="winDisp"></div>
+        </div>
+        <div class="disp disp-db">
+          <div class="disp-label">比 倍</div>
+          <div class="seg" id="dbDisp"></div>
+          <div class="db-chips"><span id="chipSmall">小</span><span id="chipBig">大</span></div>
+        </div>
+        <div class="disp">
+          <div class="disp-label">CREDIT</div>
+          <div class="seg" id="creditDisp"></div>
+        </div>
+      </div>
+
+      <div class="board" id="board">
+        <div class="center">
+          <img src="img/hero.jpg" alt="">
+          <div class="title">小瑪莉</div>
+          <div class="banner" id="banner"></div>
+        </div>
+      </div>
+
+      <div class="betstrip" id="betstrip"></div>
+      <div class="glare"></div>
+    </div>
+
+    <!-- 操作面板：押注鍵 + 開始鈕並排 -->
+    <div class="panel">
+      <div class="bet-grid" id="betGrid"></div>
+      <button class="start-btn" id="startBtn"><b>開始</b><small>START</small></button>
+      <div class="fn-row">
+        <button class="fn-btn blue"   id="smallBtn"><b>小</b><small>SMALL</small></button>
+        <button class="fn-btn red"    id="bigBtn"><b>大</b><small>BIG</small></button>
+        <button class="fn-btn green"  id="takeBtn"><b>得分</b><small>TAKE</small></button>
+        <button class="fn-btn gray"   id="clearBtn"><b>清除</b><small>CLEAR</small></button>
+        <button class="fn-btn purple" id="autoBtn"><b>自動</b><small>AUTO</small></button>
+        <button class="fn-btn orange" id="coinBtn"><b>投幣</b><small>+100</small></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="keys">鍵盤：<kbd>1</kbd>–<kbd>8</kbd> 押注　<kbd>Space</kbd> 開始　<kbd>Z</kbd> 小　<kbd>X</kbd> 大　<kbd>C</kbd> 得分　<kbd>Del</kbd> 清除　<kbd>A</kbd> 自動</div>
+
+<!-- 玩法說明 -->
+<div class="modal" id="helpModal" hidden>
+  <div class="modal-card">
+    <button class="modal-x" id="helpClose" aria-label="關閉">×</button>
+    <h2>小瑪莉 玩法說明</h2>
+    <ol>
+      <li>按下方押注鍵（或數字鍵 <kbd>1</kbd>–<kbd>8</kbd>）押注，每按一次押 1 分，每格最多 99 分。</li>
+      <li>按【開始】，燈號會繞場跑動，停在哪一格就依該格符號派彩：<b>押注 × 賠率</b>。</li>
+      <li>標示「×2」的小格只賠 2 倍；BAR 有 ×100、×50、×25 三格。</li>
+      <li>停在 <b>ONCE MORE</b> 會觸發特別獎：再來一次、天女散花、開火車、小三元、大三元、大四喜，也可能銘謝惠顧。</li>
+      <li>中獎後可按【得分】收分，或押【大】【小】比倍：1–7 為小、8–14 為大，猜中加倍、猜錯歸零。</li>
+      <li>一局結束後注碼會保留，直接按【開始】就會用同樣注碼續押。</li>
+      <li>首次開台贈送 500 點；點數用完可按【投幣】，每次 +100。</li>
+    </ol>
+    <div class="paytable" id="paytable"></div>
+    <p class="disclaimer">本遊戲僅供娛樂，點數不具任何價值，請勿用於賭博。</p>
+    <button class="reset-btn" id="resetBtn">重新開台（點數重設為 500）</button>
+  </div>
+</div>
+
+<script src="sound.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
