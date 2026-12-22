@@ -2,7 +2,7 @@
 
 重現台灣電動間經典「小瑪莉」水果盤機台，純 HTML / CSS / JavaScript，打開就能玩，直式手機也能玩。
 
-- **線上試玩（GitHub Pages）：** https://zhangzhang88.github.io/mario-gamble/
+- **線上試玩：** https://mario-gamble.netlify.app
 - **原始專案改編自：** https://github.com/hankhsu1969/mario-gamble
 
 ## 本版特色與改動
