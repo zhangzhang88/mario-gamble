@@ -10,6 +10,10 @@
   const START_POOL = 500;       // 開台水位，讓新台比較有機會開出大獎
   const HIT_BOOST = 1.8;        // 有押注的格子落點權重加成（提高中獎機率）
   const STORE_KEY = 'mario-gamble-v1';
+  const CRUISE_MS = 32;         // 跑燈全速時每格間隔（ms）
+  const DECEL_STEPS = 16;       // 最後減速的格數（原為 12）
+  const DECEL_MAX_MS = 570;     // 停下來前尾段的最大額外延遲（ms，原約 390）
+  const DECEL_POWER = 2.3;      // 減速曲線陡度（越大尾段拖越慢）
 
   const Sound = window.MarioSound;
 
@@ -163,7 +167,6 @@
   const cellEls = [];
   const slotEls = [];
   const betBtns = [];
-  const badgeEls = [];
   const betSegs = [];
 
   function cellPos(i) {               // [row, col]
@@ -182,6 +185,9 @@
     if (i < 18) return 'bottom';
     return 'left';
   }
+  // 比倍時盤面左右兩半邊（各 11 格，中間第 3 欄留空當分界線）
+  const LEFT_CELLS = CELLS.map((_, i) => i).filter(i => cellPos(i)[1] < 3);
+  const RIGHT_CELLS = CELLS.map((_, i) => i).filter(i => cellPos(i)[1] > 3);
 
   function barStack(n) {
     return `<div class="bars bars-${n}">${'<span>BAR</span>'.repeat(n)}</div>`;
@@ -222,8 +228,8 @@
     const grid = $('betGrid');
     SYMBOLS.forEach((s, i) => {
       const slot = document.createElement('div');
-      slot.className = 'slot';
-      slot.innerHTML = `<div class="odds">${s.mult}</div><div class="slot-icon">${symbolFace(s)}</div><div class="seg"></div>`;
+      slot.className = 'slot' + (i === 0 || i === 7 ? ' edge' : '');
+      slot.innerHTML = `<div class="odds">${s.mult}</div><div class="seg"></div>`;
       slot.addEventListener('pointerdown', e => { e.preventDefault(); placeBet(i); });
       strip.appendChild(slot);
       slotEls.push(slot);
@@ -231,13 +237,12 @@
 
       const b = document.createElement('button');
       b.className = 'bet-btn';
-      b.style.setProperty('--c', s.color);
-      b.style.setProperty('--cd', s.dark);
-      b.innerHTML = `<span class="bet-cap"><span class="bet-face">${symbolFace(s)}</span><span class="bet-badge"></span></span><span class="bet-name">${s.name}<em>×${s.mult}</em></span>`;
+      b.setAttribute('aria-label', `${s.name} ×${s.mult}`);
+      b.title = `${s.name} ×${s.mult}`;
+      b.innerHTML = `<span class="bet-cap"><span class="bet-face">${symbolFace(s)}</span></span>`;
       b.addEventListener('pointerdown', e => { e.preventDefault(); pressFx(b); placeBet(i); });
       grid.appendChild(b);
       betBtns.push(b);
-      badgeEls.push(b.querySelector('.bet-badge'));
     });
   }
 
@@ -295,10 +300,9 @@
     const w = winShown ?? st.win;
     winSeg.set(w > 0 ? w : 0);
     st.bets.forEach((v, i) => {
-      betSegs[i].set(v > 0 ? v : ' ');
+      betSegs[i].set(v);
+      slotEls[i].classList.toggle('zero', v === 0);
       slotEls[i].classList.toggle('repeat', !st.betsPaid && v > 0);
-      badgeEls[i].textContent = v;
-      badgeEls[i].classList.toggle('show', v > 0);
     });
     const p = st.phase;
     const canBet = p === 'idle' || p === 'win' || p === 'collecting';
@@ -307,6 +311,7 @@
     $('smallBtn').disabled = p !== 'win';
     $('bigBtn').disabled = p !== 'win';
     $('takeBtn').disabled = p !== 'win';
+    $('shiftBtn').disabled = p !== 'win' || st.win <= 0 || st.credit <= 0 || st.win >= MAX_WIN;
     $('clearBtn').disabled = p !== 'idle' || sum(st.bets) === 0;
     $('autoBtn').classList.toggle('on', st.auto);
     $('muteBtn').classList.toggle('muted', st.muted);
@@ -336,18 +341,25 @@
   async function runLight(to, laps = 2, quickStart = false, music = false) {
     const from = st.pos;
     const total = ((to - from + 24) % 24) + 24 * laps;
+    const decelSteps = Math.min(DECEL_STEPS, total);
+    let musicStopped = false;
     for (let s = 1; s <= total; s++) {
       const remain = total - s;
       let d;
       if (s <= 8 && !quickStart) d = 175 - s * 17;
-      else if (remain < 12) d = 34 + (12 - remain) ** 2 * 2.7;
-      else d = 32;
-      if (music && remain === 11) Sound.runStop();
+      else if (remain < decelSteps) {
+        const p = (decelSteps - remain) / decelSteps;
+        d = CRUISE_MS + DECEL_MAX_MS * (p ** DECEL_POWER);
+      } else d = CRUISE_MS;
+      if (music && !musicStopped && d >= 50) {
+        musicStopped = true;
+        Sound.runStop();
+      }
       setCursor((from + s) % 24, d < 70);
       Sound.tick(d);
       await sleep(d);
     }
-    if (music) Sound.runStop();
+    if (music && !musicStopped) Sound.runStop();
     setCursor(to, false);
   }
 
@@ -371,18 +383,25 @@
       cellEls[p].classList.add('train');
       Sound.chug(s);
       const remain = total - s;
-      await sleep(remain < 6 ? 70 + (6 - remain) * 45 : 70);
+      const trainDecel = 8;
+      const d = remain < trainDecel
+        ? 70 + 400 * (((trainDecel - remain) / trainDecel) ** 2)
+        : 70;
+      await sleep(d);
     }
     body.forEach(p => { cellEls[p].classList.remove('train'); cellEls[p].classList.add('lit'); });
   }
 
   function clearBoardMarks() {
-    cellEls.forEach(el => el.classList.remove('lit', 'winning', 'train', 'hit'));
+    board.classList.remove('db-mode');
+    cellEls.forEach(el => el.classList.remove('lit', 'winning', 'train', 'hit', 'db-small', 'db-big', 'db-win'));
     slotEls.forEach(el => el.classList.remove('winning'));
   }
   function clearWinBlink() {
-    cellEls.forEach(el => el.classList.remove('winning'));
+    cellEls.forEach(el => el.classList.remove('winning', 'db-win'));
     slotEls.forEach(el => el.classList.remove('winning'));
+    $('chipSmall').classList.remove('win');
+    $('chipBig').classList.remove('win');
   }
 
   function banner(text, ms, tone = 'gold') {
@@ -481,6 +500,9 @@
     winShown = null;
     st.phase = 'idle';
     clearWinBlink();
+    clearDoubleBoard();
+    $('smallBtn').classList.remove('picked');
+    $('bigBtn').classList.remove('picked');
   }
 
   function placeBet(i) {
@@ -491,6 +513,7 @@
       st.bets = Array(8).fill(0);
       st.betsPaid = true;
       clearBoardMarks();
+      resetDoubleDisplay();
     }
     if (st.credit < 1) {
       Sound.error();
@@ -514,6 +537,7 @@
     st.bets = Array(8).fill(0);
     st.betsPaid = true;
     clearBoardMarks();
+    resetDoubleDisplay();
     Sound.clear();
     msg('已清除押注，請重新押注');
     save();
@@ -655,6 +679,19 @@
     render();
   }
 
+  function shiftToWin() {
+    if (st.phase !== 'win' || st.win <= 0) return;
+    if (st.credit <= 0 || st.win >= MAX_WIN) { Sound.error(); return; }
+    const add = Math.min(st.win, st.credit, MAX_WIN - st.win);
+    if (add <= 0) { Sound.error(); return; }
+    st.credit -= add;
+    st.win += add;
+    Sound.count();
+    msg(`左移加碼 +${add} 分！目前比倍區 ${st.win} 分`, true);
+    save();
+    render();
+  }
+
   async function doubleUp(guessBig) {
     if (st.phase !== 'win' || st.win <= 0) return;
     if (st.win * 2 > MAX_WIN) { Sound.error(); msg('已達比倍上限，請按【得分】', true); return; }
@@ -667,17 +704,27 @@
     winShown = before;
     save();             // 結果先存檔，重新整理也不能反悔
     render();
+    clearBoardMarks();
     resetDoubleDisplay();
+    board.classList.add('db-mode');
+    $(guessBig ? 'chipBig' : 'chipSmall').classList.add('pick');
+    $(guessBig ? 'bigBtn' : 'smallBtn').classList.add('picked');
     msg(`押【${guessBig ? '大' : '小'}】… 1–7 小、8–14 大`);
-    for (let k = 0; k < 16; k++) {
-      dbSeg.set(1 + Math.floor(Math.random() * 14));
-      Sound.roll(k);
-      await sleep(40 + k * k * 0.8);
+    const base = Math.random() < 0.5 ? 16 : 18;
+    const total = isBig ? base : base + 1;
+    for (let k = 0; k < total; k++) {
+      const stepBig = (k % 2) === 1;
+      const last = k === total - 1;
+      setDoubleSide(stepBig ? 'big' : 'small');
+      dbSeg.set(last ? n : (stepBig ? 8 + Math.floor(Math.random() * 7) : 1 + Math.floor(Math.random() * 7)));
+      Sound.roll(stepBig ? 1 : 0);
+      const p = k / (total - 1);
+      await sleep(last ? 460 : 75 + 480 * (p ** 2.4));
     }
-    dbSeg.set(n);
-    $(isBig ? 'chipBig' : 'chipSmall').className = 'on';
     winShown = null;
     if (ok) {
+      $(isBig ? 'chipBig' : 'chipSmall').classList.add('win');
+      (isBig ? RIGHT_CELLS : LEFT_CELLS).forEach(i => cellEls[i].classList.add('db-win'));
       Sound.doubleWin();
       st.phase = 'win';
       msg(`${n} 點【${isBig ? '大' : '小'}】猜中了！贏分加倍為 ${st.win} 分`, true);
@@ -691,10 +738,25 @@
     render();
   }
 
+  function setDoubleSide(side) {
+    $('chipSmall').classList.toggle('on', side === 'small');
+    $('chipBig').classList.toggle('on', side === 'big');
+    LEFT_CELLS.forEach(i => cellEls[i].classList.toggle('db-small', side === 'small'));
+    RIGHT_CELLS.forEach(i => cellEls[i].classList.toggle('db-big', side === 'big'));
+  }
+
+  function clearDoubleBoard() {
+    board.classList.remove('db-mode');
+    cellEls.forEach(el => el.classList.remove('db-small', 'db-big', 'db-win'));
+  }
+
   function resetDoubleDisplay() {
     dbSeg.set('  ');
     $('chipSmall').className = '';
     $('chipBig').className = '';
+    $('smallBtn').classList.remove('picked');
+    $('bigBtn').classList.remove('picked');
+    clearDoubleBoard();
   }
 
   function insertCoin() {
@@ -764,6 +826,7 @@
     bindButton('smallBtn', () => doubleUp(false));
     bindButton('bigBtn', () => doubleUp(true));
     bindButton('takeBtn', collect);
+    bindButton('shiftBtn', shiftToWin);
     bindButton('clearBtn', clearBets, false);
     bindButton('autoBtn', toggleAuto);
     bindButton('coinBtn', insertCoin, false);
@@ -800,7 +863,8 @@
       else if (k === ' ' || k === 'enter') { e.preventDefault(); press('startBtn', startRound); }
       else if (k === 'z') press('smallBtn', () => { Sound.button(); doubleUp(false); });
       else if (k === 'x') press('bigBtn', () => { Sound.button(); doubleUp(true); });
-      else if (k === 'c') press('takeBtn', () => { Sound.button(); collect(); });
+      else if (k === 'c' || e.key === 'ArrowRight') press('takeBtn', () => { Sound.button(); collect(); });
+      else if (e.key === 'ArrowLeft') press('shiftBtn', () => { Sound.button(); shiftToWin(); });
       else if (k === 'delete' || k === 'backspace') press('clearBtn', clearBets);
       else if (k === 'a') press('autoBtn', () => { Sound.button(); toggleAuto(); });
     });

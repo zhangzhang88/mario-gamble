@@ -49,18 +49,23 @@
         </div>
       </div>
 
-      <div class="betstrip" id="betstrip"></div>
       <div class="glare"></div>
     </div>
 
-    <!-- 操作面板：押注鍵 + 開始鈕並排 -->
+    <!-- 操作面板：真機佈局（上排功能鍵 + 中排賠率/押注錶 + 下排 8 顆一字排開押注圓鍵 + 底部輔助鍵） -->
     <div class="panel">
-      <div class="bet-grid" id="betGrid"></div>
-      <button class="start-btn" id="startBtn"><b>開始</b><small>START</small></button>
-      <div class="fn-row">
-        <button class="fn-btn blue"   id="smallBtn"><b>小</b><small>SMALL</small></button>
-        <button class="fn-btn red"    id="bigBtn"><b>大</b><small>BIG</small></button>
-        <button class="fn-btn green"  id="takeBtn"><b>得分</b><small>TAKE</small></button>
+      <div class="action-row">
+        <button class="act-btn teal" id="shiftBtn" title="左移加碼（從總分移入比倍區）"><b>←</b><small>加碼</small></button>
+        <button class="act-btn teal" id="takeBtn"  title="右移得分（收進總分）"><b>→</b><small>得分</small></button>
+        <button class="act-btn yellow round" id="smallBtn"><b>1-7</b><small>小</small></button>
+        <button class="act-btn yellow round" id="bigBtn"><b>8-14</b><small>大</small></button>
+        <button class="act-btn go" id="startBtn"><b>GO</b><small>開始</small></button>
+      </div>
+      <div class="bet-console">
+        <div class="betstrip" id="betstrip"></div>
+        <div class="bet-grid" id="betGrid"></div>
+      </div>
+      <div class="service-row">
         <button class="fn-btn gray"   id="clearBtn"><b>清除</b><small>CLEAR</small></button>
         <button class="fn-btn purple" id="autoBtn"><b>自動</b><small>AUTO</small></button>
         <button class="fn-btn orange" id="coinBtn"><b>投幣</b><small>+100</small></button>
@@ -69,7 +74,7 @@
   </div>
 </div>
 
-<div class="keys">鍵盤：<kbd>1</kbd>–<kbd>8</kbd> 押注　<kbd>Space</kbd> 開始　<kbd>Z</kbd> 小　<kbd>X</kbd> 大　<kbd>C</kbd> 得分　<kbd>Del</kbd> 清除　<kbd>A</kbd> 自動</div>
+<div class="keys">鍵盤：<kbd>1</kbd>–<kbd>8</kbd> 押注　<kbd>Space</kbd> GO　<kbd>←</kbd> 加碼　<kbd>→</kbd>/<kbd>C</kbd> 得分　<kbd>Z</kbd> 小　<kbd>X</kbd> 大　<kbd>Del</kbd> 清除　<kbd>A</kbd> 自動</div>
 
 <!-- 玩法說明 -->
 <div class="modal" id="helpModal" hidden>
